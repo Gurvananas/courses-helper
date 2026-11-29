@@ -1,0 +1,1390 @@
+<title>Semainier des repas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap">
+<style>
+/* Layout: application téléphone à une colonne. En-tête collant (semaine), volets qui défilent, barre d'onglets fixe en bas, feuilles qui montent du bas. */
+:root{
+  --bg:#F6F4F7; --surface:#FFFFFF; --sunken:#EEEAF0; --ink:#1F1A22; --muted:#6B6371; --line:#E3DDE6; --line-strong:#C9C0CE;
+  --accent:#6A2C6B; --on-accent:#FFFFFF; --accent-soft:#F1E5F1;
+  --ok:#2C7A4D; --on-ok:#FFFFFF; --ok-soft:#E1F1E6;
+  --warn:#8F5600; --warn-soft:#FAEDD6; --danger:#B3261E;
+  --scrim:rgba(24,12,28,.42); --shadow:0 1px 2px rgba(40,20,45,.06),0 10px 28px rgba(40,20,45,.10);
+  --f-display:"Bricolage Grotesque","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#121014; --surface:#1B181E; --sunken:#242027; --ink:#F1ECF3; --muted:#A69EAC; --line:#2E2832; --line-strong:#4A424F;
+  --accent:#D8A2D9; --on-accent:#2A102B; --accent-soft:#33203A;
+  --ok:#6FC793; --on-ok:#0E2417; --ok-soft:#1A3224;
+  --warn:#E5B266; --warn-soft:#382A13; --danger:#F28A82;
+  --scrim:rgba(0,0,0,.6); --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+  color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#121014; --surface:#1B181E; --sunken:#242027; --ink:#F1ECF3; --muted:#A69EAC; --line:#2E2832; --line-strong:#4A424F;
+  --accent:#D8A2D9; --on-accent:#2A102B; --accent-soft:#33203A;
+  --ok:#6FC793; --on-ok:#0E2417; --ok-soft:#1A3224;
+  --warn:#E5B266; --warn-soft:#382A13; --danger:#F28A82;
+  --scrim:rgba(0,0,0,.6); --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.45);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--f-body);-webkit-tap-highlight-color:transparent}
+body.locked{overflow:hidden}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+.wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{width:20px;height:20px;flex:none;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* En-tête */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px;padding-block:10px}
+.iconbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);flex:none}
+.iconbtn:active{background:var(--sunken)}
+.iconbtn[disabled]{opacity:.35}
+.weeknav{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.weeklabel{flex:1;min-width:0;text-align:center;line-height:1.2}
+.weeklabel strong{display:block;font-family:var(--f-display);font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.weeklabel span{font-size:12.5px;color:var(--muted)}
+.weeklabel button{border:0;background:none;color:var(--accent);font-size:12.5px;font-weight:600;padding:0;text-decoration:underline;text-underline-offset:2px}
+.pagetitle{flex:1;font-size:20px;font-weight:700}
+
+/* Bandeaux */
+.banners{display:grid;gap:8px;padding-top:12px}
+.banners:empty{display:none}
+.banner{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--ink);font-size:13.5px}
+.banner svg{color:var(--warn);margin-top:1px}
+.banner.info{background:var(--accent-soft)}
+.banner.info svg{color:var(--accent)}
+.banner button{border:0;background:none;color:var(--accent);font-weight:600;padding:0;text-decoration:underline;text-underline-offset:2px}
+
+main{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+.pane{display:grid;gap:14px;padding-block:14px}
+
+/* Semaine */
+.summary{display:flex;align-items:center;gap:10px}
+.summary p{margin:0;flex:1;min-width:0;font-size:13.5px;color:var(--muted)}
+.summary p b{color:var(--ink);font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--surface);font-weight:600;font-size:14.5px;text-decoration:none;color:var(--ink)}
+.btn:active{background:var(--sunken)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.primary:active{filter:brightness(.95)}
+.btn.ghost{background:transparent;border-color:transparent;color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.small{min-height:34px;padding:0 10px;font-size:13.5px;border-radius:10px}
+.btn.block{width:100%}
+.days{display:grid;gap:10px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.day-head{display:flex;align-items:baseline;gap:8px;padding:10px 14px 4px}
+.day-head h3{font-size:15.5px;font-weight:700}
+.day-head .date{font-size:13px;color:var(--muted)}
+.day.today{border-color:var(--accent)}
+.today-pill{margin-left:auto;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+.slot{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;width:100%;padding:10px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left;min-height:56px}
+.slot:first-of-type{border-top:0}
+.slot:active{background:var(--sunken)}
+.code{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:44px;padding:4px 6px;border-radius:9px;background:var(--accent-soft);color:var(--accent);font-family:var(--f-mono);font-weight:600;font-size:14px;line-height:1.1}
+.code small{font-family:var(--f-body);font-weight:500;font-size:10.5px;letter-spacing:.02em;opacity:.85}
+.meal{min-width:0;display:grid;gap:2px}
+.meal .name{font-weight:500;overflow-wrap:anywhere}
+.meal .who{font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.meal .sub{font-size:12.5px;color:var(--muted)}
+.meal .add{color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.st{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:999px;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.st.ok{background:var(--ok);color:var(--on-ok)}
+.st.ok svg{width:17px;height:17px;stroke-width:2.6}
+.st.part{background:var(--warn-soft);color:var(--warn);padding:0 8px}
+.st.todo{border:2px solid var(--line-strong)}
+.st.none{color:var(--muted)}
+.st.reste{opacity:.55}
+.weekactions{display:flex;flex-wrap:wrap;gap:8px}
+.empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:var(--r);padding:18px;display:grid;gap:12px;text-align:center}
+.empty h3{font-size:17px}
+.empty p{margin:0;color:var(--muted);font-size:14px}
+.empty .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+
+/* Courses */
+.progress{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:grid;gap:10px}
+.progress .nums{display:flex;align-items:baseline;gap:8px}
+.progress .nums .big{color:var(--ink);font-family:var(--f-display);font-size:28px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.progress .nums span{color:var(--muted);font-size:13.5px}
+.progress .nums .btn{margin-left:auto}
+.bar{height:8px;border-radius:99px;background:var(--sunken);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .3s}
+.addrow{display:flex;gap:8px}
+.addrow input{flex:1;min-width:0}
+.field{width:100%;min-height:44px;padding:10px 12px;border-radius:12px;border:1px solid var(--line-strong);background:var(--surface)}
+textarea.field{min-height:180px;resize:vertical;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13.5px;font-weight:500}
+.chip.on{background:var(--ok-soft);border-color:transparent;color:var(--ok)}
+.chip svg{width:15px;height:15px}
+.toolbar{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted)}
+.toolbar label{display:inline-flex;align-items:center;gap:8px}
+.toolbar .btn{margin-left:auto}
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.group-head{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--sunken)}
+.group-head h3{font-family:var(--f-body);font-size:12px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.group-head span{margin-left:auto;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.group-head.done span{color:var(--ok);font-weight:600}
+.item{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;padding:10px 10px 10px 14px;border-top:1px solid var(--line)}
+.group-head + .item{border-top:0}
+.item .txt{min-width:0;display:grid;gap:3px}
+.item .nm{font-weight:500;font-size:15.5px;overflow-wrap:anywhere}
+.item .meta{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12.5px;color:var(--muted)}
+.item .meta .qte{color:var(--ink);font-weight:600}
+.tag{font-family:var(--f-mono);font-size:11.5px;font-weight:600;padding:1px 5px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}
+.tag.plain{font-family:var(--f-body);background:var(--sunken);color:var(--muted)}
+.item.done .nm{text-decoration:line-through;text-decoration-color:var(--muted);color:var(--muted)}
+.item.done .meta{opacity:.7}
+.item .acts{display:flex;gap:6px}
+.drivebtn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--accent);font-weight:600;font-size:13px;text-decoration:none}
+.drivebtn.prod{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.drivebtn svg{width:17px;height:17px}
+input.cb{appearance:none;-webkit-appearance:none;margin:0;width:28px;height:28px;border-radius:9px;border:2px solid var(--line-strong);background:var(--surface);display:inline-grid;place-items:center;flex:none;cursor:pointer}
+input.cb:checked{background:var(--ok);border-color:var(--ok)}
+input.cb:checked::after{content:"";width:7px;height:13px;border:solid var(--on-ok);border-width:0 2.6px 2.6px 0;transform:translate(0,-1px) rotate(45deg)}
+input.cb.home{border-style:dashed}
+.small-cb{width:22px;height:22px;border-radius:7px}
+.small-cb:checked::after{width:5px;height:10px}
+
+/* Plats */
+.searchrow{display:flex;gap:8px}
+.searchrow input{flex:1;min-width:0}
+.platlist{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.platrow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:100%;padding:12px 14px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.platrow:first-child{border-top:0}
+.platrow:active{background:var(--sunken)}
+.platrow .nm{font-weight:600;overflow-wrap:anywhere}
+.platrow .sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.platrow > div{min-width:0}
+.platrow svg{color:var(--muted)}
+
+/* Onglets */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-block:6px}
+.tab{position:relative;display:grid;justify-items:center;gap:2px;padding:6px 0;border:0;background:none;border-radius:12px;color:var(--muted);font-size:12px;font-weight:600}
+.tab svg{width:23px;height:23px}
+.tab[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+.badge{position:absolute;top:2px;left:calc(50% + 8px);min-width:19px;height:19px;padding:0 5px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-size:11px;line-height:19px;font-variant-numeric:tabular-nums}
+
+/* Feuilles et fenêtres */
+.layer{position:fixed;inset:0;z-index:20}
+.scrim{position:absolute;inset:0;background:var(--scrim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:640px;max-height:90vh;max-height:90dvh;overflow:auto;overscroll-behavior:contain;background:var(--surface);border-radius:20px 20px 0 0;box-shadow:var(--shadow);padding:8px max(18px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:grid;gap:14px;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+.grab{justify-self:center;width:40px;height:4px;border-radius:9px;background:var(--line-strong)}
+.sheet-head{display:flex;align-items:center;gap:10px}
+.sheet-head h2{flex:1;min-width:0;font-size:19px;font-weight:700}
+.sheet-head .code{min-width:48px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:12px;background:var(--sunken)}
+.seg button{border:0;background:none;border-radius:9px;padding:8px 4px;font-size:13px;font-weight:600;color:var(--muted);min-height:38px}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px var(--line-strong)}
+.lbl{display:block;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stack{display:grid;gap:12px}
+.picker{display:grid;gap:6px}
+.chosen{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--accent-soft)}
+.chosen b{flex:1;min-width:0;overflow-wrap:anywhere}
+.results{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.results:empty{display:none}
+.results button{display:flex;align-items:center;gap:8px;width:100%;padding:11px 12px;border:0;border-top:1px solid var(--line);background:var(--surface);text-align:left;min-height:44px}
+.results button:first-child{border-top:0}
+.results button:active{background:var(--sunken)}
+.results .create{color:var(--accent);font-weight:600}
+.results .hint{font-size:12px;color:var(--muted);margin-left:auto}
+.preview{background:var(--sunken);border-radius:12px;padding:12px;display:grid;gap:8px;font-size:14px}
+.preview:empty{display:none}
+.preview h4{margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.preview h4 .btn{margin-left:auto}
+.preview ul{margin:0;padding-left:18px;display:grid;gap:2px}
+.preview p{margin:0;color:var(--muted)}
+.ingrows{display:grid;gap:8px}
+.ingrow{display:grid;grid-template-columns:1fr 92px 40px;gap:6px}
+.ingrow input{min-width:0}
+.check-line{display:flex;align-items:flex-start;gap:10px;font-size:14.5px}
+.check-line span small{display:block;color:var(--muted);font-size:12.5px}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.foot .left{margin-right:auto}
+.hintp{margin:0;font-size:13px;color:var(--muted)}
+.hintp b{color:var(--ink)}
+.menu{display:grid;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.menu button{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;border-top:1px solid var(--line);background:var(--surface);text-align:left;min-height:52px;font-weight:500}
+.menu button:first-child{border-top:0}
+.menu button:active{background:var(--sunken)}
+.menu button small{display:block;color:var(--muted);font-weight:400;font-size:12.5px}
+.menu button svg{color:var(--accent)}
+.menu button.danger{color:var(--danger)}
+.menu button.danger svg{color:var(--danger)}
+.modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,calc(100% - 32px));background:var(--surface);border-radius:18px;box-shadow:var(--shadow);padding:18px;display:grid;gap:14px}
+.modal p{margin:0;font-size:15px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:30;max-width:calc(100% - 32px);padding:10px 16px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:14px;font-weight:500;box-shadow:var(--shadow)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.skel{height:56px;border-radius:var(--r);background:var(--sunken)}
+@media (prefers-reduced-motion: reduce){ .sheet{animation:none} .bar i{transition:none} }
+@media (max-width:360px){ .seg button{font-size:12px} .drivebtn .lab{display:none} }
+</style>
+
+<header class="top">
+  <div class="wrap" id="topbar"></div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="banners" id="banners"></div>
+    <section class="pane" id="pane-semaine" aria-label="Semaine"></section>
+    <section class="pane" id="pane-courses" aria-label="Courses" hidden></section>
+    <section class="pane" id="pane-plats" aria-label="Plats" hidden></section>
+  </div>
+</main>
+<nav class="tabs" aria-label="Navigation">
+  <div class="wrap" id="tabbar"></div>
+</nav>
+<div id="sheet-layer" class="layer" hidden></div>
+<div id="modal-layer" class="layer" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
+<datalist id="dl-ingr"></datalist>
+
+<script>
+(() => {
+'use strict';
+
+/* @pure-start ------------------------------------------------------------ */
+const JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const LETTRE = ['D','L','M','M','J','V','S'];       // format de la note Android
+const CODE_UI = ['D','L','Ma','Me','J','V','S'];    // dans l'app : mardi et mercredi distincts
+const REPAS = {1:'Midi', 2:'Soir'};
+const RAYONS = [
+  ['fruits-legumes','Fruits et légumes'],
+  ['viandes-poissons','Viandes et poissons'],
+  ['charcuterie-traiteur','Charcuterie et traiteur'],
+  ['cremerie','Crèmerie, œufs et fromages'],
+  ['boulangerie','Pain et viennoiseries'],
+  ['surgeles','Surgelés'],
+  ['epicerie-salee','Épicerie salée'],
+  ['epicerie-sucree','Épicerie sucrée'],
+  ['boissons','Boissons'],
+  ['hygiene','Hygiène et beauté'],
+  ['entretien','Entretien et maison'],
+  ['autres','Autres'],
+];
+const RAYON_LABEL = Object.fromEntries(RAYONS);
+const RAYON_ORDER = Object.fromEntries(RAYONS.map(([k],i)=>[k,i]));
+const KW_RAW = {
+  'fruits-legumes':"fruit,légume,butternut,courge,potiron,potimarron,carotte,tomate,tomate cerise,salade,laitue,mâche,roquette,oignon,oignon rouge,ail,échalote,pomme de terre,patate douce,courgette,aubergine,poivron,champignon,haricot vert,haricot plat,brocoli,chou,chou-fleur,épinard,avocat,citron,citron vert,pomme,poire,banane,orange,fraise,framboise,myrtille,concombre,radis,poireau,persil,coriandre,basilic,menthe,ciboulette,gingembre,mangue,kiwi,raisin,clémentine,mandarine,melon,pastèque,betterave,navet,céleri,fenouil,asperge,endive,ananas,pêche,abricot,cerise,prune,figue,citronnelle,piment,oignon nouveau,pousse de soja,edamame",
+  'viandes-poissons':"viande,poulet,filet de poulet,cuisse de poulet,aile de poulet,bœuf,steak,steak haché,viande hachée,haché,porc,côte de porc,filet mignon,veau,agneau,dinde,escalope,canard,magret,saumon,pavé de saumon,cabillaud,colin,merlu,thon frais,crevette,gambas,moule,poisson,saucisse,merguez,chipolata,rôti,entrecôte,bavette,lapin,dorade,truite",
+  'charcuterie-traiteur':"jambon,jambon blanc,jambon cru,lardon,allumette,allumettes de jambon,bacon,chorizo,saucisson,rillette,terrine,pâté de campagne,pâte feuilletée,pâte brisée,pâte sablée,pâte à pizza,surimi,houmous,taboulé,gnocchi,ravioli,tortellini,pâtes fraîches,knacki,blanc de poulet,blanc de dinde,saumon fumé,coppa,quiche,cordon bleu,nem,samoussa,guacamole,tzatziki,pizza fraîche,sandwich,salade composée",
+  'cremerie':"lait,beurre,crème,crème fraîche,crème liquide,fromage,fromage râpé,emmental,gruyère,comté,mozzarella,parmesan,chèvre,feta,raclette,yaourt,yogourt,skyr,œuf,fromage blanc,mascarpone,ricotta,cheddar,camembert,brie,reblochon,roquefort,petit suisse,crème dessert,burrata,boursin,margarine",
+  'boulangerie':"pain,baguette,brioche,pain de mie,pain burger,bun,croissant,pain au chocolat,viennoiserie,pain complet,pita,naan,bagel",
+  'surgeles':"surgelé,glace,frite,croustibat,poêlée,nugget,pizza surgelée,poisson pané,glaçon,sorbet,légumes surgelés",
+  'epicerie-salee':"pâtes,spaghetti,penne,tagliatelle,coquillette,fusilli,lasagne,riz,nouille,udon,ramen,semoule,quinoa,boulgour,lentille,pois chiche,huile,huile d'olive,vinaigre,sel,poivre,épice,sauce,sauce soja,sauce tomate,ketchup,mayonnaise,moutarde,conserve,thon,sardine,maquereau,maïs,haricot rouge,bouillon,soupe,chips,olive,cornichon,tomates pelées,coulis de tomate,concentré de tomate,curry,paprika,cumin,herbes de Provence,tortilla,wrap,lait de coco,pesto,câpre,cacahuète,purée,croûton,vinaigrette,sriracha,miso,pâte de curry,feuille de riz,fond de veau,chapelure,crackers",
+  'epicerie-sucree':"sucre,sucre glace,sucre vanillé,farine,levure,chocolat,chocolat noir,pépites de chocolat,confiture,miel,céréales,biscuit,gâteau,pâte à tartiner,sirop d'érable,compote,café,thé,cacao,vanille,préparation pancakes,pancake,crêpe,gaufre,madeleine,brownie,bonbon,biscotte,flocons d'avoine,muesli,granola,fruits secs,amande,noisette,noix,raisins secs,lait concentré,maïzena,fécule",
+  'boissons':"eau,eau gazeuse,jus,jus d'orange,soda,coca,cola,bière,vin,limonade,sirop,thé glacé,ice tea,tonic,kombucha,cidre,champagne",
+  'hygiene':"dentifrice,brosse à dents,shampoing,shampooing,après-shampoing,gel douche,savon,déodorant,coton,coton-tige,rasoir,mousse à raser,crème hydratante,serviette hygiénique,tampon,lingette,démaquillant,crème solaire",
+  'entretien':"lessive,adoucissant,liquide vaisselle,pastille lave-vaisselle,tablette lave-vaisselle,éponge,sac poubelle,papier toilette,essuie-tout,mouchoir,javel,nettoyant,désinfectant,film alimentaire,papier aluminium,papier cuisson,sac congélation,ampoule,pile,bougie,vinaigre blanc",
+};
+
+function norm(s){
+  return String(s||'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae')
+    .normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+}
+function sing(n){ return n.split(' ').map(w => w.length > 3 ? w.replace(/[sx]$/,'') : w).join(' '); }
+function slug(s){ return norm(s).replace(/ /g,'-').slice(0,120); }
+const KW = [];
+for (const [r, str] of Object.entries(KW_RAW)) for (const k of str.split(',')) { const kk = sing(norm(k)); if (kk) KW.push([kk, r]); }
+function guessRayon(nom){
+  const n = ' ' + sing(norm(nom)) + ' ';
+  let best = 'autres', len = 0;
+  for (const [k, r] of KW) if (k.length > len && n.includes(' ' + k + ' ')) { best = r; len = k.length; }
+  return best;
+}
+
+function pad(n){ return String(n).padStart(2,'0'); }
+function ymd(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function parseYmd(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function addDays(s, n){ const d = parseYmd(s); d.setDate(d.getDate()+n); return ymd(d); }
+function weekStartFor(date, startDow){
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  d.setDate(d.getDate() - ((d.getDay() - startDow + 7) % 7));
+  return ymd(d);
+}
+function slotKey(d, r){ return 'd' + d + 'r' + r; }
+function parseSlotKey(k){ const m = /^d([0-6])r([12])$/.exec(k||''); return m ? [+m[1], +m[2]] : null; }
+const SLOT_KEYS = [];
+for (let d = 0; d < 7; d++) for (const r of [1,2]) SLOT_KEYS.push(slotKey(d, r));
+function dowOfIndex(weekId, d){ return parseYmd(addDays(weekId, d)).getDay(); }
+function codeOf(weekId, key, noteStyle){
+  const p = parseSlotKey(key); if (!p) return '?';
+  const dow = dowOfIndex(weekId, p[0]);
+  return (noteStyle ? LETTRE[dow] : CODE_UI[dow]) + p[1];
+}
+
+const UNIT = "(?:kg|g|cl|ml|l|tranches?|sachets?|bo[iî]tes?|paquets?|pots?|pi[eè]ces?|briques?|bottes?|filets?|gousses?)";
+const RE_TRAIL = new RegExp("^(.*?)[\\s,]+((?:x\\s?)?\\d+(?:[.,]\\d+)?\\s*" + UNIT + "?)$", "i");
+const RE_LEAD = new RegExp("^(\\d+(?:[.,]\\d+)?\\s*" + UNIT + "?)\\s+(?:de\\s+|d['’]\\s*)?(.+)$", "i");
+function parseIngredient(str){
+  const s = String(str||'').trim().replace(/\s+/g,' ');
+  if (!s) return null;
+  let m = s.match(RE_TRAIL);
+  if (m && m[1].trim()) return { nom: m[1].trim(), qte: m[2].trim() };
+  m = s.match(RE_LEAD);
+  if (m && m[2].trim()) return { nom: m[2].trim(), qte: m[1].trim() };
+  return { nom: s, qte: '' };
+}
+function fmtNum(n){ return String(Math.round(n*100)/100).replace('.', ','); }
+function sumQtes(qtes){
+  const groups = new Map(), raw = [];
+  for (const q0 of qtes) {
+    const q = String(q0||'').trim(); if (!q) continue;
+    const m = q.match(/^(?:x\s*)?(\d+(?:[.,]\d+)?)\s*([a-zàâçéèêëîïôûùü]*)\.?$/i);
+    if (m) { const u = m[2].toLowerCase(); groups.set(u, (groups.get(u)||0) + parseFloat(m[1].replace(',','.'))); }
+    else raw.push(q);
+  }
+  const parts = [...groups].map(([u, n]) => fmtNum(n) + (u ? ' ' + u : ''));
+  return [...parts, ...raw].join(' + ');
+}
+
+function slotPlats(slot){
+  if (!slot) return [];
+  if (slot.mode === 'commun') return slot.plat ? [{ id: slot.plat, who: null }] : [];
+  if (slot.mode === 'separe') return [slot.a ? { id: slot.a, who: 0 } : null, slot.b ? { id: slot.b, who: 1 } : null].filter(Boolean);
+  return [];
+}
+function computeList(week, plats, ingr){
+  const items = new Map(), bySlot = {};
+  const add = (nom, qte, ref) => {
+    const key = slug(nom); if (!key) return null;
+    let it = items.get(key);
+    if (!it) { const cat = ingr.get(key); it = { key, nom: (cat && cat.nom) || String(nom).trim(), qtes: [], refs: [], extra: false }; items.set(key, it); }
+    if (qte) it.qtes.push(qte);
+    if (ref && !it.refs.includes(ref)) it.refs.push(ref);
+    return key;
+  };
+  const slots = (week && week.slots) || {};
+  for (const k of SLOT_KEYS) {
+    const keys = []; bySlot[k] = keys;
+    for (const p of slotPlats(slots[k])) {
+      const plat = plats.get(p.id);
+      if (!plat || plat.rienAAcheter) continue;
+      const ings = (plat.ingredients || []).filter(g => g && g.nom && String(g.nom).trim());
+      const pushKey = key => { if (key && !keys.includes(key)) keys.push(key); };
+      if (!ings.length) pushKey(add(plat.nom, '', k));
+      else for (const g of ings) pushKey(add(g.nom, g.qte, k));
+    }
+  }
+  for (const x of Object.values((week && week.extras) || {})) {
+    if (!x || !x.nom) continue;
+    const key = add(x.nom, x.qte || '', null);
+    if (key) items.get(key).extra = true;
+  }
+  const etat = (week && week.etat) || {};
+  for (const it of items.values()) {
+    const cat = ingr.get(it.key);
+    it.rayon = (cat && cat.rayon && RAYON_LABEL[cat.rayon]) ? cat.rayon : guessRayon(it.nom);
+    it.rayonDevine = !(cat && cat.rayon);
+    it.produitUrl = (cat && cat.produitUrl) || '';
+    it.etat = etat[it.key] || null;
+    it.qte = sumQtes(it.qtes);
+  }
+  return { items, bySlot };
+}
+function slotStatus(week, list, key, depth){
+  depth = depth || 0;
+  const s = week && week.slots && week.slots[key];
+  if (!s || !s.mode || s.mode === 'vide') return { kind: 'vide' };
+  if (s.mode === 'reste') {
+    if (!s.resteDe || depth > 3) return { kind: 'vide' };
+    const src = slotStatus(week, list, s.resteDe, depth + 1);
+    return Object.assign({}, src, { reste: true });
+  }
+  if (!slotPlats(s).length) return { kind: 'vide' };
+  const keys = list.bySlot[key] || [];
+  if (!keys.length) return { kind: 'rien' };
+  let n = 0;
+  for (const k of keys) { const it = list.items.get(k); if (it && (it.etat === 'panier' || it.etat === 'maison')) n++; }
+  return { kind: n === keys.length ? 'ok' : n ? 'partiel' : 'todo', n, total: keys.length };
+}
+
+function stripPerson(part, pname){
+  const words = part.trim().split(/\s+/);
+  if (words.length > 1 && norm(words[words.length-1]) === pname) words.pop();
+  else if (words.length > 1 && norm(words[0]) === pname) words.shift();
+  return words.join(' ');
+}
+function parseMealText(txt, personnes){
+  const parts = txt.split(/\s+[-–—]\s+/);
+  if (parts.length === 2) {
+    const names = personnes.map(p => norm(p));
+    const who = parts.map(p => {
+      const n = norm(p);
+      for (let i = 0; i < names.length; i++) {
+        if (names[i] && n !== names[i] && (n.endsWith(' ' + names[i]) || n.startsWith(names[i] + ' '))) return i;
+      }
+      return -1;
+    });
+    if (who[0] >= 0 || who[1] >= 0) {
+      const pA = who[0] >= 0 ? who[0] : 1 - who[1];
+      const pB = who[1] >= 0 ? who[1] : 1 - pA;
+      if (pA !== pB) {
+        const res = { mode: 'separe', a: null, b: null };
+        const t0 = stripPerson(parts[0], names[pA]), t1 = stripPerson(parts[1], names[pB]);
+        res[pA === 0 ? 'a' : 'b'] = t0; res[pB === 0 ? 'a' : 'b'] = t1;
+        return res;
+      }
+    }
+  }
+  return { mode: 'commun', nom: txt.trim() };
+}
+function parseNote(text, startDow, personnes){
+  const dows = Array.from({length: 7}, (_, i) => (startDow + i) % 7);
+  const slots = {}, checked = [], filled = {};
+  let ptr = 0;
+  const matches = (code, dow) => code === 'ma' ? dow === 2 : code === 'me' ? dow === 3 : LETTRE[dow].toLowerCase() === code;
+  for (const line of String(text||'').split(/\r?\n/)) {
+    const m = line.match(/^\s*[-*•]?\s*(ma|me|[lmjvsd])\s*([12])\s*[:.\-–—]?\s*(.*)$/i);
+    if (!m) continue;
+    const code = m[1].toLowerCase(), r = +m[2];
+    let txt = m[3];
+    const isChecked = /[☑✅✔✓]|\[x\]/i.test(txt);
+    txt = txt.replace(/[☑✅✔✓☐]|\[x\]|\[ \]/gi, '').replace(/️/g, '').replace(/\s+/g, ' ').trim();
+    let found = -1;
+    for (let d = ptr; d < 7 && found < 0; d++) if (matches(code, dows[d]) && !filled[slotKey(d, r)]) found = d;
+    for (let d = 0; d < ptr && found < 0; d++) if (matches(code, dows[d]) && !filled[slotKey(d, r)]) found = d;
+    if (found < 0) continue;
+    ptr = found;
+    const key = slotKey(found, r);
+    filled[key] = true;
+    if (!txt) continue;
+    slots[key] = parseMealText(txt, personnes);
+    if (isChecked) checked.push(key);
+  }
+  // Restes : le même plat commun dans les 3 repas qui suivent = on cuisine une fois.
+  for (let i = 0; i < SLOT_KEYS.length; i++) {
+    const s = slots[SLOT_KEYS[i]];
+    if (!s || s.mode !== 'commun') continue;
+    for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
+      const p = slots[SLOT_KEYS[j]];
+      if (p && p.mode === 'commun' && slug(p.nom) === slug(s.nom)) {
+        slots[SLOT_KEYS[i]] = { mode: 'reste', resteDe: SLOT_KEYS[j], nom: s.nom };
+        break;
+      }
+    }
+  }
+  return { slots, checked };
+}
+function mealText(week, key, plats, personnes, depth){
+  depth = depth || 0;
+  const slot = week && week.slots && week.slots[key];
+  if (!slot) return '';
+  const nm = id => (plats.get(id) && plats.get(id).nom) || '?';
+  if (slot.mode === 'commun') return slot.plat ? nm(slot.plat) : '';
+  if (slot.mode === 'separe') {
+    const parts = [];
+    if (slot.a) parts.push(nm(slot.a) + ' ' + personnes[0]);
+    if (slot.b) parts.push(nm(slot.b) + ' ' + personnes[1]);
+    return parts.join(' - ');
+  }
+  if (slot.mode === 'reste' && slot.resteDe && depth < 3) return mealText(week, slot.resteDe, plats, personnes, depth + 1);
+  return '';
+}
+function exportNote(week, weekId, plats, personnes, list){
+  const out = [];
+  for (const k of SLOT_KEYS) {
+    const t = mealText(week, k, plats, personnes);
+    if (!t) continue;
+    const st = slotStatus(week, list, k);
+    out.push(codeOf(weekId, k, true) + ' : ' + t + (st.kind === 'ok' ? ' ☑️' : ''));
+  }
+  return out.join('\n');
+}
+function driveTemplateFrom(url){
+  const u = String(url||'').trim();
+  if (!u) return { tpl: '' };
+  if (!/^https:\/\//i.test(u)) return { err: "L'adresse doit commencer par https://" };
+  if (u.includes('{q}')) return { tpl: u };
+  const re = /butternut/i;
+  if (re.test(u)) return { tpl: u.replace(re, '{q}') };
+  return { err: "Le mot « butternut » n'apparaît pas dans cette adresse. Fais la recherche « butternut » sur ton drive, puis copie l'adresse de la page de résultats." };
+}
+/* @pure-end -------------------------------------------------------------- */
+
+/* ---------- Petits outils DOM ---------- */
+const $ = s => document.querySelector(s);
+function h(tag, props, ...kids){
+  const el = document.createElement(tag);
+  if (props) for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else if (k === 'style') el.style.cssText = v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(Infinity)) { if (c == null || c === false) continue; el.append(c instanceof Node ? c : String(c)); }
+  return el;
+}
+const ICONS = {
+  cal:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  cart:'<path d="M3 4h2.2l2.1 10.2a1.6 1.6 0 0 0 1.6 1.3h8.2a1.6 1.6 0 0 0 1.6-1.2L20.5 8H6.1"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/>',
+  book:'<path d="M5 4.5h10.5a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h10.5"/><path d="M9 8.5h5.5"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  left:'<path d="M15 5l-7 7 7 7"/>', right:'<path d="M9 5l7 7-7 7"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
+  more:'<circle cx="5.5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18.5" cy="12" r="1.2"/>',
+  copy:'<rect x="8.5" y="8.5" width="11" height="11" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>', ext:'<path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+  loop:'<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>',
+  note:'<path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20z"/><path d="M14 3.5V8h4M9 12.5h6M9 16h6"/>',
+  trash:'<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/>', info:'<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8v.1"/>',
+  home:'<path d="M4 11l8-6.5 8 6.5M6.5 9.5V20h11V9.5"/>', chev:'<path d="M9 6l6 6-6 6"/>',
+};
+function icon(name){
+  const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = ICONS[name] || '';
+  return s;
+}
+function safeUrl(u){ return /^https:\/\//i.test(String(u||'')) ? String(u) : null; }
+const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+function newId(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function clone(o){ return o == null ? o : JSON.parse(JSON.stringify(o)); }
+function isObj(v){ return v && typeof v === 'object' && !Array.isArray(v); }
+function deepMerge(a, b){
+  if (!isObj(b)) return clone(b);
+  const out = isObj(a) ? clone(a) : {};
+  for (const [k, v] of Object.entries(b)) out[k] = isObj(v) && isObj(out[k]) ? deepMerge(out[k], v) : clone(v);
+  return out;
+}
+const fmtShort = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'short' });
+const fmtDM = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
+const todayYmd = () => ymd(new Date());
+
+/* ---------- État ---------- */
+const DEFAULT_CFG = { personnes: ['Personne 1', 'Personne 2'], debutSemaine: 5, driveModele: '', habituels: [] };
+const S = {
+  db: null, dbState: 'loading', canWrite: true, stale: false, gotServer: false,
+  config: null, plats: new Map(), ingr: new Map(), deleted: new Set(),
+  weekOffset: 0, weekId: null, weekSnap: null, weekLoaded: false, weekUnsub: null,
+  tab: 'semaine', hideDone: lsGet('hideDone', false),
+};
+const writers = new Map();
+class DocWriter {
+  constructor(path, base){ this.path = path; this.base = base || (() => ({})); this.op = null; this.inflight = null; this.exists = undefined; }
+  patch(p){ this.op = this.op ? { kind: this.op.kind, data: deepMerge(this.op.data, p) } : { kind: 'update', data: p }; this.kick(); }
+  set(d){ this.op = { kind: 'set', data: d }; this.kick(); }
+  view(snap){
+    let v = snap ? clone(snap) : null;
+    for (const o of [this.inflight, this.op]) if (o) v = o.kind === 'set' ? clone(o.data) : deepMerge(v || this.base(), o.data);
+    return v;
+  }
+  kick(){ render(); this.flush(); }
+  async flush(){
+    if (this.inflight || !this.op || !S.db) return;
+    const o = this.op; this.op = null; this.inflight = o;
+    const ref = S.db.doc(this.path);
+    try {
+      if (o.kind === 'update') {
+        if (this.exists === undefined) this.exists = (await ref.get()).exists;
+        if (this.exists) await ref.update(o.data);
+        else { await ref.set(deepMerge(this.base(), o.data)); this.exists = true; }
+      } else { await ref.set(o.data); this.exists = true; }
+    } catch (e) {
+      let fixed = false;
+      if (o.kind === 'update' && e && e.code === 'invalid_argument') {
+        try { const snap = await ref.get(); if (!snap.exists) { await ref.set(deepMerge(this.base(), o.data)); this.exists = true; fixed = true; } } catch {}
+      }
+      if (!fixed) writeFailed(e);
+    }
+    finally { this.inflight = null; render(); if (this.op) this.flush(); }
+  }
+}
+function W(path, base){ let w = writers.get(path); if (!w) { w = new DocWriter(path, base); writers.set(path, w); } return w; }
+function weekPath(){ return 'semaines/' + S.weekId; }
+function weekWriter(id){ return W('semaines/' + id, () => ({ debut: id, slots: {}, etat: {}, extras: {} })); }
+function weekW(){ return weekWriter(S.weekId); }
+function cfg(){
+  const v = W('config/foyer').view(S.config) || {};
+  const c = Object.assign({}, DEFAULT_CFG, v);
+  c.personnes = [0, 1].map(i => (Array.isArray(v.personnes) && v.personnes[i]) || DEFAULT_CFG.personnes[i]);
+  c.debutSemaine = Number.isInteger(c.debutSemaine) ? c.debutSemaine : 5;
+  c.habituels = Array.isArray(c.habituels) ? c.habituels.filter(Boolean) : [];
+  return c;
+}
+function collView(prefix, base){
+  const m = new Map(base);
+  for (const [path, w] of writers) {
+    if (!path.startsWith(prefix)) continue;
+    const id = path.slice(prefix.length);
+    const v = w.view(base.get(id));
+    if (v) m.set(id, v);
+  }
+  for (const id of S.deleted) m.delete(id);
+  return m;
+}
+function platsView(){ return collView('plats/', S.plats); }
+function ingrView(){ return collView('ingredients/', S.ingr); }
+function week(){ return weekW().view(S.weekSnap) || { debut: S.weekId, slots: {}, etat: {}, extras: {} }; }
+function ctx(){
+  const plats = platsView(), ingr = ingrView(), wk = week();
+  return { plats, ingr, wk, list: computeList(wk, plats, ingr), c: cfg() };
+}
+function computeWeekId(){ return addDays(weekStartFor(new Date(), cfg().debutSemaine), 7 * S.weekOffset); }
+
+function writeFailed(e){
+  console.warn('Écriture refusée', e);
+  if (e && e.code === 'invalid_argument') { S.canWrite = false; toast("Modification refusée : tu n'as pas le droit de modifier cette page."); }
+  else if (e && e.code === 'quota_exceeded') toast('La base est pleine. Supprime d’anciens plats ou semaines.');
+  else toast('Enregistrement impossible pour le moment. Réessaie dans un instant.');
+}
+function guard(){ if (!S.db) { toast('Les données partagées ne sont pas disponibles ici.'); return false; } return true; }
+
+/* ---------- Rendu ---------- */
+let raf = 0;
+function render(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; doRender(); }); }
+let sheetApi = null;
+function doRender(){
+  const x = ctx();
+  renderTop(x); renderBanners(x); renderTabs(x); updateDatalist(x);
+  for (const t of ['semaine', 'courses', 'plats']) $('#pane-' + t).hidden = S.tab !== t;
+  if (S.tab === 'semaine') renderWeek(x);
+  else if (S.tab === 'courses') renderCourses(x);
+  else renderPlats(x);
+  if (sheetApi && sheetApi.refresh) sheetApi.refresh(x);
+}
+
+function relWeek(){
+  const o = S.weekOffset;
+  if (o === 0) return 'Cette semaine';
+  if (o === 1) return 'Semaine prochaine';
+  if (o === -1) return 'Semaine dernière';
+  return o > 0 ? 'Dans ' + o + ' semaines' : 'Il y a ' + (-o) + ' semaines';
+}
+function renderTop(x){
+  const bar = $('#topbar');
+  bar.replaceChildren();
+  if (S.tab === 'plats') {
+    bar.append(h('h1', { class: 'pagetitle', text: 'Plats' }));
+  } else {
+    const end = addDays(S.weekId, 6);
+    bar.append(h('div', { class: 'weeknav' },
+      h('button', { class: 'iconbtn', 'aria-label': 'Semaine précédente', onclick: () => moveWeek(-1) }, icon('left')),
+      h('div', { class: 'weeklabel' },
+        h('strong', { text: JOURS[parseYmd(S.weekId).getDay()].slice(0, 3) + '. ' + fmtShort.format(parseYmd(S.weekId)) + ' → ' + fmtShort.format(parseYmd(end)) }),
+        S.weekOffset === 0 ? h('span', { text: relWeek() })
+          : h('span', null, relWeek() + ' · ', h('button', { onclick: () => moveWeek(-S.weekOffset), text: 'Revenir à aujourd’hui' }))),
+      h('button', { class: 'iconbtn', 'aria-label': 'Semaine suivante', onclick: () => moveWeek(1) }, icon('right'))));
+  }
+  bar.append(h('button', { class: 'iconbtn', 'aria-label': 'Réglages', onclick: openSettings }, icon('gear')));
+}
+function renderBanners(x){
+  const b = $('#banners'); b.replaceChildren();
+  if (S.dbState === 'absent') b.append(h('div', { class: 'banner' }, icon('info'), h('span', { text: 'Les données partagées ne sont pas disponibles ici. Ouvre cette page depuis Claude, en étant connecté, pour retrouver votre semaine.' })));
+  else if (S.dbState === 'revoked') b.append(h('div', { class: 'banner' }, icon('info'), h('span', { text: "L'accès à cette page a changé. Recharge-la pour continuer." })));
+  if (!S.canWrite) b.append(h('div', { class: 'banner' }, icon('info'), h('span', { text: 'Tu peux consulter, mais pas modifier. Demande un accès « Éditeur » au propriétaire de la page.' })));
+  if (S.stale && S.dbState === 'ok') b.append(h('div', { class: 'banner' }, icon('info'), h('span', { text: 'Connexion lente : les données affichées ne sont peut-être pas à jour.' })));
+}
+function renderTabs(x){
+  const tb = $('#tabbar'); tb.replaceChildren();
+  const left = [...x.list.items.values()].filter(it => !it.etat).length;
+  const tabs = [['semaine', 'Semaine', 'cal'], ['courses', 'Courses', 'cart'], ['plats', 'Plats', 'book']];
+  for (const [id, label, ic] of tabs) {
+    tb.append(h('button', { class: 'tab', 'aria-current': S.tab === id ? 'page' : null, onclick: () => go(id) },
+      icon(ic), label, id === 'courses' && left ? h('span', { class: 'badge', text: String(left) }) : null));
+  }
+}
+function go(tab){ S.tab = tab; try { if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab); } catch {} window.scrollTo(0, 0); render(); }
+function moveWeek(n){ S.weekOffset += n; syncWeek(); render(); }
+
+/* ----- Semaine ----- */
+function platName(plats, id){ const p = plats.get(id); return p ? p.nom : 'Plat supprimé'; }
+function statusEl(st){
+  const cls = st.reste ? ' reste' : '';
+  if (st.kind === 'ok') return h('span', { class: 'st ok' + cls, title: 'Ingrédients dans le panier' }, icon('check'), h('span', { class: 'sr', text: 'Dans le panier' }));
+  if (st.kind === 'partiel') return h('span', { class: 'st part' + cls, title: 'Ingrédients dans le panier', text: st.n + '/' + st.total });
+  if (st.kind === 'todo') return h('span', { class: 'st todo' + cls, title: 'Pas encore dans le panier' }, h('span', { class: 'sr', text: 'À mettre dans le panier' }));
+  if (st.kind === 'rien') return h('span', { class: 'st none', title: 'Rien à acheter', text: '—' });
+  return h('span');
+}
+function mealEl(x, key, depth){
+  const s = x.wk.slots && x.wk.slots[key];
+  const st = slotStatus(x.wk, x.list, key);
+  if (!s || s.mode === 'vide' || st.kind === 'vide' && s.mode !== 'reste') {
+    return h('div', { class: 'meal' }, h('span', { class: 'add' }, icon('plus'), 'Ajouter un repas'));
+  }
+  if (s.mode === 'commun') return h('div', { class: 'meal' }, h('span', { class: 'name', text: platName(x.plats, s.plat) }));
+  if (s.mode === 'separe') {
+    return h('div', { class: 'meal' },
+      s.a ? h('div', { class: 'name' }, h('span', { class: 'who', text: x.c.personnes[0] }), platName(x.plats, s.a)) : null,
+      s.b ? h('div', { class: 'name' }, h('span', { class: 'who', text: x.c.personnes[1] }), platName(x.plats, s.b)) : null);
+  }
+  if (s.mode === 'reste') {
+    const src = s.resteDe;
+    if (!parseSlotKey(src)) return h('div', { class: 'meal' }, h('span', { class: 'name', text: 'Restes' }), h('span', { class: 'sub', text: 'Choisis le repas d’origine' }));
+    const t = mealText(x.wk, src, x.plats, x.c.personnes);
+    return h('div', { class: 'meal' },
+      h('span', { class: 'name', text: t || 'Restes' }),
+      h('span', { class: 'sub' }, 'Reste du ', h('span', { class: 'tag', text: codeOf(S.weekId, src) })));
+  }
+  return h('div', { class: 'meal' });
+}
+function renderWeek(x){
+  const pane = $('#pane-semaine'); pane.replaceChildren();
+  if (S.dbState === 'loading' || (S.dbState === 'ok' && !S.weekLoaded)) {
+    pane.append(h('div', { class: 'days' }, [0, 1, 2].map(() => h('div', { class: 'skel' }))));
+    return;
+  }
+  let planned = 0, ok = 0;
+  for (const k of SLOT_KEYS) { const st = slotStatus(x.wk, x.list, k); if (st.kind !== 'vide') { planned++; if (st.kind === 'ok' || st.kind === 'rien') ok++; } }
+  if (!planned) {
+    pane.append(h('div', { class: 'empty' },
+      h('h3', { text: 'Rien de prévu pour cette semaine' }),
+      h('p', { text: 'Touche un repas ci-dessous pour choisir un plat, ou repars de la semaine d’avant.' }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn primary', onclick: copyPrevWeek }, icon('loop'), 'Reprendre la semaine d’avant'),
+        h('button', { class: 'btn', onclick: openImport }, icon('note'), 'Importer une note'))));
+  } else {
+    pane.append(h('div', { class: 'summary' },
+      h('p', null, h('b', { text: planned + ' repas' }), ' prévus · ', h('b', { text: String(ok) }), ' prêts au drive'),
+      h('button', { class: 'btn small', onclick: openWeekMenu }, icon('more'), 'Semaine')));
+  }
+  const days = h('div', { class: 'days' });
+  const today = todayYmd();
+  for (let d = 0; d < 7; d++) {
+    const date = addDays(S.weekId, d), dow = parseYmd(date).getDay();
+    const isToday = date === today;
+    const day = h('section', { class: 'day' + (isToday ? ' today' : '') },
+      h('div', { class: 'day-head' }, h('h3', { text: JOURS[dow] }), h('span', { class: 'date', text: fmtDM.format(parseYmd(date)) }),
+        isToday ? h('span', { class: 'today-pill', text: 'Aujourd’hui' }) : null));
+    for (const r of [1, 2]) {
+      const key = slotKey(d, r);
+      day.append(h('button', { class: 'slot', onclick: () => openSlot(key) },
+        h('span', { class: 'code' }, CODE_UI[dow] + r, h('small', { text: REPAS[r] })),
+        mealEl(x, key), statusEl(slotStatus(x.wk, x.list, key))));
+    }
+    days.append(day);
+  }
+  pane.append(days);
+}
+
+/* ----- Courses ----- */
+function driveLink(c, it){
+  const prod = safeUrl(it.produitUrl);
+  if (prod) return h('a', { class: 'drivebtn prod', href: prod, target: '_blank', rel: 'noopener', 'aria-label': 'Ouvrir le produit sur le drive' }, icon('ext'), h('span', { class: 'lab', text: 'Produit' }));
+  const tpl = safeUrl(c.driveModele);
+  if (tpl && tpl.includes('{q}')) return h('a', { class: 'drivebtn', href: tpl.replace('{q}', encodeURIComponent(it.nom)), target: '_blank', rel: 'noopener', 'aria-label': 'Chercher ' + it.nom + ' sur le drive' }, icon('search'), h('span', { class: 'lab', text: 'Drive' }));
+  return h('button', { class: 'drivebtn', 'aria-label': 'Copier ' + it.nom, onclick: () => copyText(it.nom, '« ' + it.nom + ' » copié') }, icon('copy'), h('span', { class: 'lab', text: 'Copier' }));
+}
+function setEtat(key, val){ if (!guard()) return; weekW().patch({ etat: { [key]: val } }); }
+function addExtra(txt){
+  const p = parseIngredient(txt); if (!p) return;
+  const k = slug(p.nom); if (!k || !guard()) return;
+  weekW().patch({ extras: { [k]: { nom: p.nom, qte: p.qte || '' } } });
+}
+let coursesShell = null;
+function renderCourses(x){
+  if (!coursesShell) {
+    const input = h('input', { class: 'field', id: 'add-extra', placeholder: 'Ajouter un article (ex : papier toilette)', list: 'dl-ingr', autocomplete: 'off', enterkeyhint: 'done' });
+    const form = h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); const v = input.value; input.value = ''; addExtra(v); input.focus(); } },
+      input, h('button', { class: 'btn primary', type: 'submit', 'aria-label': 'Ajouter' }, icon('plus')));
+    coursesShell = { head: h('div', { class: 'stack' }), form, body: h('div', { class: 'stack' }) };
+    $('#pane-courses').replaceChildren(coursesShell.head, form, coursesShell.body);
+  }
+  const head = coursesShell.head, pane = coursesShell.body;
+  head.replaceChildren(); pane.replaceChildren();
+  const items = [...x.list.items.values()];
+  const counted = items.filter(it => it.etat !== 'maison');
+  const done = counted.filter(it => it.etat === 'panier').length;
+  const pct = counted.length ? Math.round(100 * done / counted.length) : 0;
+  head.append(h('div', { class: 'progress' },
+    h('div', { class: 'nums' }, h('span', { class: 'big', text: done + '/' + counted.length }), h('span', { text: 'dans le panier' }),
+      items.length ? h('button', { class: 'btn small', onclick: () => copyList(x) }, icon('copy'), 'Copier') : null),
+    h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Articles dans le panier', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct) }, h('i', { style: 'width:' + pct + '%' }))));
+  if (!safeUrl(x.c.driveModele)) head.append(h('div', { class: 'banner info' }, icon('info'),
+    h('span', null, 'Ajoute l’adresse de ton drive pour ouvrir chaque article directement dans la recherche Leclerc. ', h('button', { onclick: openSettings, text: 'Régler le drive' }))));
+  if (x.c.habituels.length) {
+    const extras = x.wk.extras || {};
+    pane.append(h('div', { class: 'chips', 'aria-label': 'Habituels' }, x.c.habituels.map(nom => {
+      const k = slug(nom), on = !!(extras[k] && extras[k].nom) || x.list.items.has(k);
+      return h('button', { class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false',
+        onclick: () => { if (!guard()) return; if (extras[k] && extras[k].nom) weekW().patch({ extras: { [k]: null } }); else if (!on) addExtra(nom); } },
+        icon(on ? 'check' : 'plus'), nom);
+    })));
+  }
+
+  if (!items.length) {
+    pane.append(h('div', { class: 'empty' }, h('h3', { text: 'La liste est vide' }),
+      h('p', { text: 'Elle se remplit toute seule avec les ingrédients des repas de la semaine. Tu peux aussi ajouter des articles ci-dessus.' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => go('semaine') }, icon('cal'), 'Planifier la semaine'))));
+    return;
+  }
+  const cb = h('input', { type: 'checkbox', class: 'cb small-cb', id: 'hide-done', checked: S.hideDone, onchange: e => { S.hideDone = e.target.checked; lsSet('hideDone', S.hideDone); render(); } });
+  pane.append(h('div', { class: 'toolbar' }, h('label', { for: 'hide-done' }, cb, 'Masquer ce qui est déjà pris')));
+
+  const groups = new Map();
+  for (const it of items) { if (!groups.has(it.rayon)) groups.set(it.rayon, []); groups.get(it.rayon).push(it); }
+  const order = [...groups.keys()].sort((a, b) => (RAYON_ORDER[a] ?? 99) - (RAYON_ORDER[b] ?? 99));
+  let shown = 0;
+  for (const r of order) {
+    const list = groups.get(r).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    const nDone = list.filter(it => it.etat).length;
+    const visible = S.hideDone ? list.filter(it => !it.etat) : list;
+    if (!visible.length) continue;
+    shown += visible.length;
+    const g = h('section', { class: 'group' },
+      h('div', { class: 'group-head' + (nDone === list.length ? ' done' : '') }, h('h3', { text: RAYON_LABEL[r] || r }), h('span', { text: nDone + '/' + list.length })));
+    for (const it of visible) g.append(itemRow(x, it));
+    pane.append(g);
+  }
+  if (!shown) pane.append(h('div', { class: 'empty' }, h('h3', { text: 'Tout est dans le panier' }), h('p', { text: 'Il ne reste plus qu’à valider la commande sur le drive.' })));
+}
+function itemRow(x, it){
+  const id = 'cb-' + it.key;
+  const box = h('input', { type: 'checkbox', class: 'cb' + (it.etat === 'maison' ? ' home' : ''), id, checked: !!it.etat,
+    'aria-label': it.nom + (it.etat === 'maison' ? ' (déjà à la maison)' : ''),
+    onchange: e => setEtat(it.key, e.target.checked ? 'panier' : null) });
+  const meta = h('div', { class: 'meta' },
+    it.qte ? h('span', { class: 'qte', text: it.qte }) : null,
+    it.refs.map(k => h('span', { class: 'tag', text: codeOf(S.weekId, k) })),
+    it.extra ? h('span', { class: 'tag plain', text: 'en plus' }) : null,
+    it.etat === 'maison' ? h('span', { class: 'tag plain', text: 'à la maison' }) : null);
+  return h('div', { class: 'item' + (it.etat ? ' done' : '') },
+    box,
+    h('label', { class: 'txt', for: id }, h('span', { class: 'nm', text: it.nom.replace(/\//g, '/\u200B') }), meta),
+    h('div', { class: 'acts' }, driveLink(x.c, it),
+      h('button', { class: 'iconbtn', 'aria-label': 'Options pour ' + it.nom, onclick: () => openItem(it.key) }, icon('more'))));
+}
+let dlKey = '';
+function updateDatalist(x){
+  const names = new Set();
+  for (const v of x.ingr.values()) if (v && v.nom) names.add(v.nom);
+  for (const p of x.plats.values()) for (const g of (p.ingredients || [])) if (g && g.nom) names.add(g.nom);
+  const sorted = [...names].sort((a, b) => a.localeCompare(b, 'fr'));
+  const k = sorted.join('\u0001');
+  if (k === dlKey) return;
+  dlKey = k;
+  $('#dl-ingr').replaceChildren(...sorted.map(n => h('option', { value: n })));
+}
+function copyList(x){
+  const items = [...x.list.items.values()].filter(it => !it.etat);
+  const groups = new Map();
+  for (const it of items) { if (!groups.has(it.rayon)) groups.set(it.rayon, []); groups.get(it.rayon).push(it); }
+  const lines = [];
+  for (const r of [...groups.keys()].sort((a, b) => (RAYON_ORDER[a] ?? 99) - (RAYON_ORDER[b] ?? 99))) {
+    lines.push((RAYON_LABEL[r] || r).toUpperCase());
+    for (const it of groups.get(r).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'))) lines.push('- ' + it.nom + (it.qte ? ' (' + it.qte + ')' : ''));
+    lines.push('');
+  }
+  copyText(lines.join('\n').trim() || 'Tout est dans le panier.', 'Liste copiée');
+}
+
+/* ----- Plats ----- */
+let platQuery = '';
+function renderPlats(x){
+  const pane = $('#pane-plats');
+  let search = $('#plat-search');
+  if (!search) {
+    pane.replaceChildren();
+    search = h('input', { class: 'field', id: 'plat-search', type: 'search', placeholder: 'Chercher un plat', value: platQuery, autocomplete: 'off',
+      oninput: e => { platQuery = e.target.value; renderPlatList(ctx()); } });
+    pane.append(h('div', { class: 'searchrow' }, search, h('button', { class: 'btn primary', onclick: () => openPlatEditor(null, { nom: platQuery }) }, icon('plus'), 'Nouveau')),
+      h('div', { id: 'plat-list-wrap' }));
+  }
+  renderPlatList(x);
+}
+function platSummary(p){
+  if (p.rienAAcheter) return 'Rien à acheter';
+  const ings = (p.ingredients || []).filter(g => g && g.nom);
+  if (!ings.length) return 'Acheté tel quel (pas d’ingrédients)';
+  return ings.map(g => g.nom).join(', ');
+}
+function renderPlatList(x){
+  const wrap = $('#plat-list-wrap'); if (!wrap) return;
+  wrap.replaceChildren();
+  if (S.dbState === 'loading') { wrap.append(h('div', { class: 'skel' })); return; }
+  const q = norm(platQuery);
+  const list = [...x.plats].filter(([, p]) => p && p.nom && (!q || norm(p.nom).includes(q) || (p.ingredients || []).some(g => norm(g && g.nom).includes(q))))
+    .sort((a, b) => a[1].nom.localeCompare(b[1].nom, 'fr'));
+  if (!list.length) {
+    wrap.append(h('div', { class: 'empty' },
+      h('h3', { text: x.plats.size ? 'Aucun plat ne correspond' : 'Aucun plat pour l’instant' }),
+      h('p', { text: 'Un plat regroupe ses ingrédients : quand vous le mettez dans la semaine, ils arrivent tout seuls dans la liste de courses.' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn primary', onclick: () => openPlatEditor(null, { nom: platQuery }) }, icon('plus'), platQuery ? 'Créer « ' + platQuery + ' »' : 'Créer un plat'))));
+    return;
+  }
+  wrap.append(h('div', { class: 'platlist' }, list.map(([id, p]) =>
+    h('button', { class: 'platrow', onclick: () => openPlatEditor(id) },
+      h('div', null, h('div', { class: 'nm', text: p.nom }), h('div', { class: 'sub', text: platSummary(p) })), icon('chev')))));
+  wrap.append(h('p', { class: 'hintp', style: 'margin-top:10px', text: list.length + (list.length > 1 ? ' plats' : ' plat') }));
+}
+
+/* ---------- Feuilles (bottom sheets) ---------- */
+const sheetStack = [];
+function openSheet(build){ sheetStack.push(build); showSheet(); }
+function closeSheet(){ sheetStack.pop(); showSheet(); }
+function closeAllSheets(){ sheetStack.length = 0; showSheet(); }
+function showSheet(){
+  const layer = $('#sheet-layer');
+  layer.replaceChildren(); sheetApi = null;
+  const build = sheetStack[sheetStack.length - 1];
+  if (!build) { layer.hidden = true; document.body.classList.remove('locked'); return; }
+  layer.hidden = false; document.body.classList.add('locked');
+  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'grab' }));
+  const api = { panel, refresh: null };
+  layer.append(h('div', { class: 'scrim', onclick: closeSheet }), panel);
+  build(panel, api, ctx());
+  sheetApi = api;
+}
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('#modal-layer').hidden) return;
+  if (sheetStack.length) closeSheet();
+});
+function sheetHead(title, codeEl){
+  return h('div', { class: 'sheet-head' }, codeEl || null, h('h2', { text: title }),
+    h('button', { class: 'iconbtn', 'aria-label': 'Fermer', onclick: closeSheet }, icon('x')));
+}
+
+function confirmBox(message, okLabel, danger){
+  return new Promise(resolve => {
+    const layer = $('#modal-layer');
+    const done = v => { layer.hidden = true; layer.replaceChildren(); resolve(v); };
+    const ok = h('button', { class: 'btn ' + (danger ? 'danger' : 'primary'), onclick: () => done(true), text: okLabel || 'Confirmer' });
+    layer.replaceChildren(h('div', { class: 'scrim', onclick: () => done(false) }),
+      h('div', { class: 'modal', role: 'alertdialog', 'aria-modal': 'true' }, h('p', { text: message }),
+        h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: () => done(false), text: 'Annuler' }), ok)));
+    layer.hidden = false; ok.focus();
+  });
+}
+let toastT = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600); }
+function copyText(text, okMsg){
+  const fallback = () => openSheet(panel => {
+    panel.append(sheetHead('Copier le texte'),
+      h('p', { class: 'hintp', text: 'La copie automatique n’est pas disponible ici. Sélectionne le texte et copie-le.' }),
+      h('textarea', { class: 'field', id: 'copy-fallback', readonly: true, value: text }));
+  });
+  try {
+    navigator.clipboard.writeText(text).then(() => toast(okMsg || 'Copié'), fallback);
+  } catch { fallback(); }
+}
+
+/* ----- Sélecteur de plat ----- */
+function platPicker({ value, onPick, id, label }){
+  const wrap = h('div', { class: 'picker' });
+  let current = value || null;
+  const showChosen = () => {
+    const p = platsView().get(current);
+    wrap.replaceChildren();
+    if (label) wrap.append(h('span', { class: 'lbl', text: label }));
+    if (current && p) {
+      wrap.append(h('div', { class: 'chosen' }, h('b', { text: p.nom }),
+        h('button', { class: 'btn small', onclick: showSearch, text: 'Changer' }),
+        h('button', { class: 'iconbtn', 'aria-label': 'Retirer le plat', onclick: () => { current = null; onPick(null); showSearch(); } }, icon('x'))));
+    } else showSearch();
+  };
+  const showSearch = () => {
+    wrap.replaceChildren();
+    if (label) wrap.append(h('label', { class: 'lbl', for: id, text: label }));
+    const results = h('div', { class: 'results' });
+    const input = h('input', { class: 'field', id, type: 'search', placeholder: 'Nom du plat (ex : Tarte butternut)', autocomplete: 'off', enterkeyhint: 'done' });
+    const pick = pid => { current = pid; onPick(pid); showChosen(); };
+    const fill = () => {
+      const q = norm(input.value);
+      const all = [...platsView()].filter(([, p]) => p && p.nom);
+      let list = q ? all.filter(([, p]) => norm(p.nom).includes(q)) : all.slice();
+      list.sort((a, b) => q ? (norm(a[1].nom).startsWith(q) ? 0 : 1) - (norm(b[1].nom).startsWith(q) ? 0 : 1) || a[1].nom.localeCompare(b[1].nom, 'fr')
+                            : (b[1].utilise || 0) - (a[1].utilise || 0) || a[1].nom.localeCompare(b[1].nom, 'fr'));
+      list = list.slice(0, q ? 8 : 6);
+      results.replaceChildren(...list.map(([pid, p]) => h('button', { type: 'button', onclick: () => pick(pid) }, h('span', { text: p.nom }),
+        h('span', { class: 'hint', text: p.rienAAcheter ? 'rien à acheter' : ((p.ingredients || []).length ? (p.ingredients.length + ' ingr.') : '') }))));
+      const exact = all.some(([, p]) => norm(p.nom) === q);
+      if (q && !exact) results.append(h('button', { type: 'button', class: 'create', onclick: () => {
+        if (!guard()) return;
+        const nid = newId(), nom = input.value.trim();
+        W('plats/' + nid).set({ nom, ingredients: [], rienAAcheter: false, cree: Date.now(), utilise: Date.now() });
+        pick(nid);
+      } }, icon('plus'), 'Créer « ' + input.value.trim() + ' »'));
+    };
+    input.addEventListener('input', fill);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); const first = results.querySelector('button'); if (first) first.click(); } });
+    wrap.append(input, results);
+    fill();
+    if (current) wrap.append(h('button', { class: 'btn ghost small', onclick: showChosen, text: 'Garder le plat actuel' }));
+  };
+  showChosen();
+  return wrap;
+}
+
+/* ----- Feuille d'un repas ----- */
+function emptySlot(mode){ return { mode, plat: null, a: null, b: null, resteDe: null }; }
+function writeSlot(key, slot){ if (!guard()) return; weekW().patch({ slots: { [key]: slot } }); }
+function touchPlat(id){ if (id && platsView().has(id)) W('plats/' + id).patch({ utilise: Date.now() }); }
+function openSlot(key){
+  openSheet((panel, api, x0) => {
+    const [d, r] = parseSlotKey(key);
+    const date = addDays(S.weekId, d), dow = parseYmd(date).getDay();
+    const cur = () => (week().slots || {})[key] || emptySlot('vide');
+    let mode = cur().mode && cur().mode !== 'vide' ? cur().mode : 'commun';
+    panel.append(sheetHead(JOURS[dow] + ' ' + REPAS[r].toLowerCase(), h('span', { class: 'code' }, CODE_UI[dow] + r, h('small', { text: fmtDM.format(parseYmd(date)) }))));
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Type de repas' });
+    const body = h('div', { class: 'stack' });
+    const preview = h('div', { class: 'preview' });
+    const modes = [['commun', 'Ensemble'], ['separe', 'Chacun'], ['reste', 'Reste'], ['vide', 'Aucun']];
+    const drawSeg = () => seg.replaceChildren(...modes.map(([m, l]) => h('button', { 'aria-pressed': mode === m ? 'true' : 'false', onclick: () => setMode(m), text: l })));
+    const setMode = m => {
+      mode = m;
+      const s = cur();
+      if (m === 'vide') writeSlot(key, emptySlot('vide'));
+      else if (m === 'commun') writeSlot(key, Object.assign(emptySlot('commun'), { plat: s.plat || s.a || s.b || null }));
+      else if (m === 'separe') writeSlot(key, Object.assign(emptySlot('separe'), { a: s.a || s.plat || null, b: s.b || s.plat || null }));
+      else if (m === 'reste') writeSlot(key, Object.assign(emptySlot('reste'), { resteDe: s.resteDe || null }));
+      drawSeg(); drawBody();
+    };
+    const drawBody = () => {
+      body.replaceChildren();
+      const s = cur(), c = cfg();
+      if (mode === 'commun') {
+        body.append(platPicker({ id: 'pick-commun', label: 'Plat pour les deux', value: s.plat, onPick: pid => { writeSlot(key, Object.assign(emptySlot('commun'), { plat: pid })); touchPlat(pid); } }));
+      } else if (mode === 'separe') {
+        body.append(
+          platPicker({ id: 'pick-a', label: c.personnes[0], value: s.a, onPick: pid => { writeSlot(key, Object.assign(emptySlot('separe'), { a: pid, b: cur().b || null })); touchPlat(pid); } }),
+          platPicker({ id: 'pick-b', label: c.personnes[1], value: s.b, onPick: pid => { writeSlot(key, Object.assign(emptySlot('separe'), { a: cur().a || null, b: pid })); touchPlat(pid); } }));
+      } else if (mode === 'reste') {
+        const x = ctx();
+        const idx = SLOT_KEYS.indexOf(key);
+        const options = SLOT_KEYS.slice(0, idx).filter(k => { const t = x.wk.slots && x.wk.slots[k]; return t && (t.mode === 'commun' || t.mode === 'separe') && slotPlats(t).length; });
+        if (!options.length) body.append(h('p', { class: 'hintp', text: 'Aucun repas plus tôt dans la semaine. Choisis d’abord le repas où vous cuisinez, puis reviens ici.' }));
+        else {
+          body.append(h('span', { class: 'lbl', text: 'Les restes de quel repas ?' }), h('div', { class: 'menu' }, options.map(k =>
+            h('button', { onclick: () => { writeSlot(key, Object.assign(emptySlot('reste'), { resteDe: k })); drawBody(); } },
+              h('span', { class: 'tag', text: codeOf(S.weekId, k) }),
+              h('span', { style: 'flex:1;min-width:0', text: mealText(x.wk, k, x.plats, x.c.personnes) }),
+              s.resteDe === k ? icon('check') : null))));
+          body.append(h('p', { class: 'hintp', text: 'Un reste n’ajoute rien à la liste de courses : les ingrédients sont déjà comptés dans le repas d’origine.' }));
+        }
+      } else {
+        body.append(h('p', { class: 'hintp', text: 'Pas de repas prévu (resto, invités, absent…). Rien n’est ajouté à la liste.' }));
+      }
+    };
+    const drawPreview = x => {
+      preview.replaceChildren();
+      const s = cur();
+      for (const p of slotPlats(s)) {
+        const plat = x.plats.get(p.id); if (!plat) continue;
+        const ings = (plat.ingredients || []).filter(g => g && g.nom);
+        preview.append(h('h4', null, (p.who != null ? x.c.personnes[p.who] + ' · ' : '') + plat.nom,
+          h('button', { class: 'btn small', onclick: () => openPlatEditor(p.id) }, ings.length ? 'Modifier' : 'Ajouter les ingrédients')));
+        if (plat.rienAAcheter) preview.append(h('p', { text: 'Rien à acheter pour ce plat.' }));
+        else if (!ings.length) preview.append(h('p', { text: 'Sans ingrédients, « ' + plat.nom + ' » apparaît tel quel dans la liste de courses.' }));
+        else preview.append(h('ul', null, ings.map(g => h('li', { text: g.nom + (g.qte ? ' · ' + g.qte : '') }))));
+      }
+      const st = slotStatus(x.wk, x.list, key);
+      if ((st.kind === 'todo' || st.kind === 'partiel') && s.mode !== 'reste') {
+        preview.append(h('button', { class: 'btn small', onclick: () => {
+          const patch = {}; for (const k of x.list.bySlot[key] || []) { const it = x.list.items.get(k); if (it && !it.etat) patch[k] = 'panier'; }
+          weekW().patch({ etat: patch }); toast('Ingrédients cochés dans le panier');
+        } }, icon('check'), 'Tout est dans le panier'));
+      }
+    };
+    drawSeg(); drawBody(); drawPreview(x0);
+    panel.append(seg, body, preview, h('div', { class: 'foot' }, h('button', { class: 'btn primary', onclick: closeSheet, text: 'Terminé' })));
+    api.refresh = drawPreview;
+  });
+}
+
+/* ----- Éditeur de plat ----- */
+function openPlatEditor(id, init){
+  const isNew = !id;
+  const pid = id || newId();
+  const existing = platsView().get(pid);
+  const draft = existing ? clone(existing) : { nom: (init && init.nom) || '', ingredients: [], rienAAcheter: false };
+  draft.ingredients = (draft.ingredients || []).filter(Boolean);
+  openSheet((panel, api, x) => {
+    panel.append(sheetHead(isNew ? 'Nouveau plat' : 'Modifier le plat'));
+    const name = h('input', { class: 'field', id: 'plat-nom', value: draft.nom, placeholder: 'ex : Tarte butternut', autocomplete: 'off', oninput: e => { draft.nom = e.target.value; } });
+    const rien = h('input', { type: 'checkbox', class: 'cb small-cb', id: 'plat-rien', checked: !!draft.rienAAcheter, onchange: e => { draft.rienAAcheter = e.target.checked; drawRows(); } });
+    const rows = h('div', { class: 'ingrows' });
+    const quick = h('input', { class: 'field', id: 'plat-quick', placeholder: 'butternut, pâte brisée, 20 cl de crème', autocomplete: 'off', list: 'dl-ingr', enterkeyhint: 'done' });
+    const addQuick = () => {
+      const parts = quick.value.split(/[,;\n]+/).map(parseIngredient).filter(Boolean);
+      if (!parts.length) return;
+      draft.ingredients.push(...parts); quick.value = ''; drawRows(); quick.focus();
+    };
+    const drawRows = () => {
+      rows.replaceChildren();
+      if (draft.rienAAcheter) { rows.append(h('p', { class: 'hintp', text: 'Ce plat n’ajoute rien à la liste de courses.' })); return; }
+      if (!draft.ingredients.length) rows.append(h('p', { class: 'hintp', text: 'Pas d’ingrédients : le plat apparaîtra tel quel dans la liste. C’est pratique pour un surgelé ou un plat tout prêt.' }));
+      draft.ingredients.forEach((g, i) => {
+        rows.append(h('div', { class: 'ingrow' },
+          h('input', { class: 'field', id: 'ing-n-' + i, value: g.nom, list: 'dl-ingr', 'aria-label': 'Ingrédient', autocomplete: 'off', oninput: e => { g.nom = e.target.value; } }),
+          h('input', { class: 'field', id: 'ing-q-' + i, value: g.qte || '', placeholder: 'qté', 'aria-label': 'Quantité', autocomplete: 'off', oninput: e => { g.qte = e.target.value; } }),
+          h('button', { class: 'iconbtn', 'aria-label': 'Retirer ' + (g.nom || 'la ligne'), onclick: () => { draft.ingredients.splice(i, 1); drawRows(); } }, icon('x'))));
+      });
+    };
+    drawRows();
+    const save = () => {
+      draft.nom = draft.nom.trim();
+      if (!draft.nom) { toast('Donne un nom au plat.'); name.focus(); return; }
+      if (quick.value.trim()) addQuick();
+      if (!guard()) return;
+      const ingredients = draft.ingredients.map(g => ({ nom: String(g.nom || '').trim(), qte: String(g.qte || '').trim() })).filter(g => g.nom);
+      W('plats/' + pid).set({ nom: draft.nom, ingredients, rienAAcheter: !!draft.rienAAcheter, cree: draft.cree || Date.now(), utilise: draft.utilise || null, maj: Date.now() });
+      toast(isNew ? 'Plat créé' : 'Plat enregistré');
+      closeSheet();
+    };
+    const del = async () => {
+      if (!(await confirmBox('Supprimer « ' + draft.nom + ' » ? Les repas qui l’utilisent afficheront « Plat supprimé ».', 'Supprimer', true))) return;
+      if (!guard()) return;
+      S.deleted.add(pid); writers.delete('plats/' + pid);
+      S.db.doc('plats/' + pid).delete().catch(writeFailed);
+      closeSheet(); render();
+    };
+    panel.append(
+      h('div', null, h('label', { class: 'lbl', for: 'plat-nom', text: 'Nom' }), name),
+      h('label', { class: 'check-line', for: 'plat-rien' }, rien, h('span', null, 'Rien à acheter', h('small', { text: 'Resto, livraison, repas chez quelqu’un…' }))),
+      h('div', { class: 'stack' }, h('span', { class: 'lbl', text: 'Ingrédients' }), rows,
+        h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); addQuick(); } }, quick, h('button', { class: 'btn', type: 'submit', 'aria-label': 'Ajouter les ingrédients' }, icon('plus'))),
+        h('p', { class: 'hintp', text: 'Tu peux en ajouter plusieurs d’un coup, séparés par des virgules. Une quantité en début ou en fin est reconnue (« 2 oignons », « lardons 200 g »).' })),
+      h('div', { class: 'foot' },
+        !isNew ? h('button', { class: 'btn danger left', onclick: del }, icon('trash'), 'Supprimer') : null,
+        h('button', { class: 'btn', onclick: closeSheet, text: 'Annuler' }),
+        h('button', { class: 'btn primary', onclick: save, text: 'Enregistrer' })));
+    if (isNew && !draft.nom) setTimeout(() => name.focus(), 50);
+  });
+}
+
+/* ----- Feuille d'un article ----- */
+function openItem(key){
+  openSheet((panel, api, x) => {
+    const it = x.list.items.get(key);
+    if (!it) { panel.append(sheetHead('Article'), h('p', { class: 'hintp', text: 'Cet article n’est plus dans la liste.' })); return; }
+    const cat = x.ingr.get(key);
+    const catW = W('ingredients/' + key, () => ({ nom: it.nom }));
+    panel.append(sheetHead(it.nom));
+    const facts = [];
+    if (it.qte) facts.push(it.qte);
+    if (it.refs.length) facts.push('pour ' + it.refs.map(k => codeOf(S.weekId, k)).join(', '));
+    if (it.extra) facts.push('ajouté en plus');
+    if (facts.length) panel.append(h('p', { class: 'hintp', text: facts.join(' · ') }));
+
+    const sel = h('select', { class: 'field', id: 'item-rayon', onchange: e => { if (guard()) { catW.patch({ nom: it.nom, rayon: e.target.value }); toast('Rayon enregistré pour les prochaines fois'); } } },
+      RAYONS.map(([k, l]) => h('option', { value: k, selected: k === it.rayon ? true : null, text: l })));
+    sel.value = it.rayon;
+    const url = h('input', { class: 'field', id: 'item-url', type: 'url', inputmode: 'url', placeholder: 'https://…', value: (cat && cat.produitUrl) || '', autocomplete: 'off' });
+    const saveUrl = () => {
+      const v = url.value.trim();
+      if (v && !safeUrl(v)) { toast('L’adresse doit commencer par https://'); return; }
+      if (!guard()) return;
+      catW.patch({ nom: it.nom, produitUrl: v }); toast(v ? 'Produit enregistré' : 'Lien retiré');
+    };
+    const home = it.etat === 'maison';
+    panel.append(
+      h('div', null, h('label', { class: 'lbl', for: 'item-rayon', text: 'Rayon' }), sel),
+      h('div', { class: 'stack' }, h('label', { class: 'lbl', for: 'item-url', text: 'Produit habituel sur le drive' }),
+        h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); saveUrl(); } }, url, h('button', { class: 'btn', type: 'submit', text: 'OK' })),
+        h('p', { class: 'hintp', text: 'Ouvre le produit que vous prenez d’habitude sur le drive, copie son adresse et colle-la ici. Le bouton ouvrira ensuite directement ce produit, chaque semaine.' })),
+      h('div', { class: 'menu' },
+        h('button', { onclick: () => { setEtat(key, home ? null : 'maison'); closeSheet(); } }, icon('home'),
+          h('span', null, home ? 'Finalement, il faut l’acheter' : 'Déjà à la maison', h('small', { text: home ? 'Remet l’article dans la liste.' : 'Compté comme fait, sans passer par le drive.' }))),
+        h('button', { onclick: () => copyText(it.nom, '« ' + it.nom + ' » copié') }, icon('copy'), h('span', null, 'Copier le nom', h('small', { text: 'Pour le coller dans la recherche de l’appli Leclerc.' }))),
+        it.extra ? h('button', { class: 'danger', onclick: () => { if (guard()) { weekW().patch({ extras: { [key]: null } }); closeSheet(); } } }, icon('trash'),
+          h('span', null, 'Retirer l’article ajouté en plus', h('small', { text: it.refs.length ? 'Il reste dans la liste pour les repas qui en ont besoin.' : 'Il disparaît de la liste.' }))) : null));
+  });
+}
+
+/* ----- Semaine : menu, copie, import, export ----- */
+function openWeekMenu(){
+  openSheet(panel => {
+    panel.append(sheetHead('Semaine du ' + fmtDM.format(parseYmd(S.weekId))),
+      h('div', { class: 'menu' },
+        h('button', { onclick: () => { closeSheet(); copyPrevWeek(); } }, icon('loop'), h('span', null, 'Reprendre la semaine d’avant', h('small', { text: 'Recopie les repas, pas les coches.' }))),
+        h('button', { onclick: () => { closeSheet(); openImport(); } }, icon('note'), h('span', null, 'Importer une note', h('small', { text: 'Colle votre liste « V1 : … » des notes Android.' }))),
+        h('button', { onclick: () => { closeSheet(); openExport(); } }, icon('copy'), h('span', null, 'Copier au format note', h('small', { text: 'Pour la partager par message.' }))),
+        h('button', { class: 'danger', onclick: async () => { closeSheet(); if (await confirmBox('Vider la semaine ? Les repas, les coches et les articles en plus seront effacés.', 'Vider', true)) { if (guard()) weekW().set({ debut: S.weekId, slots: {}, etat: {}, extras: {} }); } } },
+          icon('trash'), h('span', null, 'Vider la semaine'))));
+  });
+}
+function hasSlots(wk){ return SLOT_KEYS.some(k => wk.slots && wk.slots[k] && wk.slots[k].mode && wk.slots[k].mode !== 'vide'); }
+async function copyPrevWeek(){
+  if (!guard()) return;
+  const prevId = addDays(S.weekId, -7);
+  let prev;
+  try { const snap = await S.db.doc('semaines/' + prevId).get(); prev = snap.exists ? snap.data() : null; }
+  catch { toast('Impossible de lire la semaine d’avant pour le moment.'); return; }
+  if (!prev || !hasSlots(prev)) { toast('La semaine du ' + fmtDM.format(parseYmd(prevId)) + ' est vide.'); return; }
+  const wk = week();
+  if (hasSlots(wk) && !(await confirmBox('Remplacer les repas de cette semaine par ceux de la semaine d’avant ?', 'Remplacer'))) return;
+  weekW().set({ debut: S.weekId, slots: clone(prev.slots || {}), etat: {}, extras: clone(wk.extras || {}) });
+  toast('Semaine reprise. Ajuste ce qui change.');
+}
+function openImport(){
+  openSheet((panel) => {
+    const c = cfg();
+    const ta = h('textarea', { class: 'field', id: 'import-text', placeholder: 'V1 : Surgelés ' + c.personnes[0] + ' - Plat ' + c.personnes[1] + '\nV2 : Spicy Udon Ramen ☑️\nS1 : …' });
+    const info = h('p', { class: 'hintp' });
+    const upd = () => {
+      const res = parseNote(ta.value, c.debutSemaine, c.personnes);
+      const n = Object.keys(res.slots).length;
+      info.replaceChildren(n ? h('span', null, h('b', { text: n + ' repas reconnus' }), ' · ' + res.checked.length + ' déjà cochés ☑️') : 'Colle la note : une ligne par repas, comme « V1 : Pancakes ».');
+    };
+    ta.addEventListener('input', upd); upd();
+    panel.append(sheetHead('Importer une note'),
+      h('p', { class: 'hintp', text: 'Lettre du jour + 1 (midi) ou 2 (soir). « Plat ' + c.personnes[0] + ' - Plat ' + c.personnes[1] + ' » devient un repas chacun. Un même plat qui revient juste après devient un reste. ☑️ = déjà dans le panier.' }),
+      ta, info,
+      h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: closeSheet, text: 'Annuler' }),
+        h('button', { class: 'btn primary', onclick: async () => { if (await doImport(ta.value)) closeSheet(); }, text: 'Importer dans cette semaine' })));
+  });
+}
+async function doImport(text){
+  if (!guard()) return false;
+  const c = cfg();
+  const res = parseNote(text, c.debutSemaine, c.personnes);
+  if (!Object.keys(res.slots).length) { toast('Aucun repas reconnu. Vérifie le format « V1 : plat ».'); return false; }
+  const wk = week();
+  if (hasSlots(wk) && !(await confirmBox('Remplacer les repas de cette semaine par ceux de la note ?', 'Remplacer'))) return false;
+  const plats = platsView();
+  const byName = new Map(); for (const [id, p] of plats) if (p && p.nom) byName.set(slug(p.nom), id);
+  const created = new Map();
+  const resolve = nom => {
+    const s = slug(nom); if (!s) return null;
+    if (byName.has(s)) return byName.get(s);
+    const id = newId(); byName.set(s, id);
+    created.set(id, { nom: String(nom).trim(), ingredients: [], rienAAcheter: false, cree: Date.now(), utilise: Date.now() });
+    return id;
+  };
+  const slots = {};
+  for (const [k, s] of Object.entries(res.slots)) {
+    if (s.mode === 'commun') slots[k] = Object.assign(emptySlot('commun'), { plat: resolve(s.nom) });
+    else if (s.mode === 'separe') slots[k] = Object.assign(emptySlot('separe'), { a: s.a ? resolve(s.a) : null, b: s.b ? resolve(s.b) : null });
+    else if (s.mode === 'reste') slots[k] = Object.assign(emptySlot('reste'), { resteDe: s.resteDe });
+  }
+  for (const [id, p] of created) W('plats/' + id).set(p);
+  const all = new Map(plats); for (const [id, p] of created) all.set(id, p);
+  const list = computeList({ slots }, all, ingrView());
+  const etat = {};
+  for (const k of res.checked) for (const key of list.bySlot[k] || []) etat[key] = 'panier';
+  weekW().set({ debut: S.weekId, slots, etat, extras: clone(wk.extras || {}) });
+  toast(Object.keys(slots).length + ' repas importés' + (created.size ? ', ' + created.size + ' nouveaux plats' : ''));
+  return true;
+}
+function openExport(){
+  const x = ctx();
+  const text = exportNote(x.wk, S.weekId, x.plats, x.c.personnes, x.list);
+  openSheet(panel => {
+    panel.append(sheetHead('Format note'),
+      h('textarea', { class: 'field', id: 'export-text', readonly: true, value: text || '(semaine vide)' }),
+      h('div', { class: 'foot' }, h('button', { class: 'btn primary', onclick: () => copyText(text, 'Semaine copiée') }, icon('copy'), 'Copier')));
+  });
+}
+
+/* ----- Réglages ----- */
+function openSettings(){
+  openSheet((panel) => {
+    const c = cfg();
+    const draft = { personnes: c.personnes.slice(), debutSemaine: c.debutSemaine, driveModele: c.driveModele || '', habituels: c.habituels.slice() };
+    const p0 = h('input', { class: 'field', id: 'set-p0', value: draft.personnes[0], autocomplete: 'off' });
+    const p1 = h('input', { class: 'field', id: 'set-p1', value: draft.personnes[1], autocomplete: 'off' });
+    const start = h('select', { class: 'field', id: 'set-start' }, [1, 2, 3, 4, 5, 6, 0].map(d => h('option', { value: String(d), text: JOURS[d] })));
+    start.value = String(draft.debutSemaine);
+    const drive = h('input', { class: 'field', id: 'set-drive', type: 'url', inputmode: 'url', placeholder: 'Adresse de la recherche « butternut »', value: draft.driveModele, autocomplete: 'off' });
+    const driveMsg = h('p', { class: 'hintp' });
+    const testWrap = h('div');
+    const checkDrive = () => {
+      const r = driveTemplateFrom(drive.value);
+      testWrap.replaceChildren();
+      if (r.err) { driveMsg.textContent = r.err; return null; }
+      driveMsg.textContent = r.tpl ? 'Adresse reconnue.' : '';
+      if (r.tpl) testWrap.append(h('a', { class: 'btn small', href: r.tpl.replace('{q}', encodeURIComponent('pâtes')), target: '_blank', rel: 'noopener' }, icon('ext'), 'Tester avec « pâtes »'));
+      return r;
+    };
+    drive.addEventListener('input', checkDrive); checkDrive();
+    const habWrap = h('div', { class: 'chips' });
+    const habIn = h('input', { class: 'field', id: 'set-hab', placeholder: 'ex : lait, papier toilette', list: 'dl-ingr', autocomplete: 'off' });
+    const drawHab = () => habWrap.replaceChildren(...draft.habituels.map((n, i) => h('button', { class: 'chip', 'aria-label': 'Retirer ' + n, onclick: () => { draft.habituels.splice(i, 1); drawHab(); } }, n, icon('x'))));
+    drawHab();
+    const addHab = () => { for (const n of habIn.value.split(/[,;\n]+/).map(s => s.trim()).filter(Boolean)) if (!draft.habituels.some(h0 => slug(h0) === slug(n))) draft.habituels.push(n); habIn.value = ''; drawHab(); };
+    const save = () => {
+      const r = checkDrive(); if (!r) { drive.focus(); return; }
+      if (habIn.value.trim()) addHab();
+      if (!guard()) return;
+      const startChanged = Number(start.value) !== c.debutSemaine;
+      W('config/foyer').set({ personnes: [p0.value.trim() || DEFAULT_CFG.personnes[0], p1.value.trim() || DEFAULT_CFG.personnes[1]], debutSemaine: Number(start.value), driveModele: r.tpl || '', habituels: draft.habituels });
+      if (startChanged) { S.weekOffset = 0; setTimeout(() => { syncWeek(); render(); }, 0); }
+      toast('Réglages enregistrés'); closeSheet();
+    };
+    panel.append(sheetHead('Réglages'),
+      h('div', { class: 'row2' }, h('div', null, h('label', { class: 'lbl', for: 'set-p0', text: 'Personne 1' }), p0), h('div', null, h('label', { class: 'lbl', for: 'set-p1', text: 'Personne 2' }), p1)),
+      h('div', null, h('label', { class: 'lbl', for: 'set-start', text: 'La semaine commence le' }), start),
+      h('div', { class: 'stack' }, h('label', { class: 'lbl', for: 'set-drive', text: 'Recherche sur votre drive' }),
+        h('p', { class: 'hintp' }, 'Dans le navigateur, ouvre votre magasin Leclerc Drive et cherche ', h('b', { text: 'butternut' }), '. Copie l’adresse de la page de résultats et colle-la ici. Chaque article aura ensuite son bouton « Drive ».'),
+        drive, driveMsg, testWrap),
+      h('div', { class: 'stack' }, h('label', { class: 'lbl', for: 'set-hab', text: 'Articles habituels' }),
+        h('p', { class: 'hintp', text: 'Ce que vous prenez souvent en plus des repas. Ils s’ajoutent d’un geste depuis la liste de courses.' }),
+        habWrap, h('form', { class: 'addrow', onsubmit: e => { e.preventDefault(); addHab(); } }, habIn, h('button', { class: 'btn', type: 'submit', 'aria-label': 'Ajouter' }, icon('plus')))),
+      h('div', { class: 'foot' }, h('button', { class: 'btn', onclick: closeSheet, text: 'Annuler' }), h('button', { class: 'btn primary', onclick: save, text: 'Enregistrer' })));
+  });
+}
+
+/* ---------- Données partagées ---------- */
+let staleTimer = 0;
+function serverAnswered(meta){ if (meta && !meta.fromCache && !S.gotServer) { S.gotServer = true; clearTimeout(staleTimer); if (S.stale) { S.stale = false; render(); } } }
+function onDbError(e){
+  console.warn('Base de données', e);
+  if (e && e.code === 'revoked') S.dbState = 'revoked';
+  else if (e && e.code === 'unavailable') toast('Connexion perdue. Recharge la page pour la retrouver.');
+  render();
+}
+function syncWeek(){
+  const id = computeWeekId();
+  if (id === S.weekId && (S.weekUnsub || !S.db)) return;
+  if (S.weekUnsub) { S.weekUnsub(); S.weekUnsub = null; }
+  S.weekId = id; S.weekSnap = null; S.weekLoaded = false;
+  if (!S.db) return;
+  S.weekUnsub = S.db.doc('semaines/' + id).onSnapshot(snap => {
+    if (S.weekId !== id) return;
+    S.weekSnap = snap.exists ? snap.data() : null;
+    weekWriter(id).exists = snap.exists;
+    S.weekLoaded = true; serverAnswered(snap.metadata); render();
+  }, onDbError);
+}
+async function boot(){
+  const h0 = (location.hash || '').slice(1);
+  if (['semaine', 'courses', 'plats'].includes(h0)) S.tab = h0;
+  S.weekId = computeWeekId();
+  render();
+  window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (['semaine', 'courses', 'plats'].includes(t) && t !== S.tab) { S.tab = t; render(); } });
+  staleTimer = setTimeout(() => { if (!S.gotServer && S.dbState === 'ok') { S.stale = true; render(); } }, 10000);
+  let db = null;
+  try { db = window.claude && window.claude.use ? await window.claude.use('db') : null; } catch { db = null; }
+  if (!db) { S.dbState = 'absent'; clearTimeout(staleTimer); render(); return; }
+  S.db = db; S.dbState = 'ok';
+  try {
+    const user = await window.claude.use('user');
+    if (user) { const w = await user.can('data.write'); if (w === false) S.canWrite = false; }
+  } catch {}
+  db.doc('config/foyer').onSnapshot(snap => {
+    S.config = snap.exists ? snap.data() : null;
+    W('config/foyer').exists = snap.exists;
+    serverAnswered(snap.metadata);
+    if (S.weekOffset === 0) syncWeek();
+    render();
+  }, onDbError);
+  db.collection('plats').onSnapshot(qs => { S.plats = new Map(qs.docs.map(d => [d.id, d.data()])); for (const d of qs.docs) W('plats/' + d.id).exists = true; serverAnswered(qs.metadata); render(); }, onDbError);
+  db.collection('ingredients').onSnapshot(qs => { S.ingr = new Map(qs.docs.map(d => [d.id, d.data()])); for (const d of qs.docs) W('ingredients/' + d.id).exists = true; serverAnswered(qs.metadata); render(); }, onDbError);
+  syncWeek();
+  render();
+}
+boot();
+})();
+</script>
